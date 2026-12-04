@@ -1,0 +1,281 @@
+/* ========== RESET & GLOBAL ========== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+}
+body {
+    display: flex;
+    height: 100vh;
+    background-color: #f4f7fe;
+    overflow: hidden;
+}
+
+/* ========== SIDEBAR ========== */
+.sidebar {
+    width: 250px;
+    background-color: #059669;
+    color: white;
+    display: flex;
+    flex-direction: column;
+}
+.sidebar-logo {
+    padding: 25px 20px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.sidebar-logo i {
+    background: white;
+    color: #059669;
+    padding: 8px;
+    border-radius: 8px;
+}
+.nav-menu {
+    list-style: none;
+    padding: 10px 0;
+    flex: 1;
+}
+.nav-item {
+    padding: 15px 25px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    color: #a7f3d0;
+    text-decoration: none;
+    font-weight: 500;
+    transition: 0.2s;
+}
+.nav-item:hover,
+.nav-item.active {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: white;
+    border-left: 4px solid white;
+}
+
+/* ========== MAIN AREA ========== */
+.main-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+/* Topbar unifiée */
+.topbar {
+    padding: 20px 30px;
+    background-color: #f4f7fe;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+}
+.topbar h2 {
+    color: #2b3674;
+    font-size: 1.3rem;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+.profile-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: white;
+    padding: 8px 15px 8px 12px;
+    border-radius: 40px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    cursor: pointer;
+    transition: 0.2s;
+}
+.profile-pill:hover {
+    background-color: #ecfdf5;
+    box-shadow: 0 2px 8px rgba(16,185,129,0.2);
+}
+.profile-pill img {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #10b981;
+}
+.profile-pill span {
+    color: #2b3674;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+.page-content {
+    padding: 0 30px 30px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+/* ========== MODALS & BOUTONS ========== */
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+.modal-content {
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    width: 500px;
+    max-width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+.modal-content label {
+    display: block;
+    margin-top: 15px;
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+.modal-content input,
+.modal-content select,
+.modal-content textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+.modal-content input:focus,
+.modal-content select:focus,
+.modal-content textarea:focus {
+    border-color: #10b981;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+}
+.btn-green {
+    background: #10b981;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.2s;
+}
+.btn-green:hover { background: #059669; }
+.btn-outline {
+    background: white;
+    border: 1px solid #e2e8f0;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.2s;
+}
+.btn-outline:hover { background: #ecfdf5; border-color: #10b981; color: #059669; }
+.flex-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 25px;
+}
+
+/* ========== CUSTOM SELECT ==========
+.custom-select {
+    position: relative;
+    width: 100%;
+}
+.custom-select .select-trigger {
+    width: 100%;
+    padding: 12px 15px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: 0.2s;
+}
+.custom-select .select-trigger:hover { border-color: #10b981; }
+.custom-select .select-options {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    display: none;
+    margin-top: 5px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+.custom-select .select-options div {
+    padding: 10px 15px;
+    cursor: pointer;
+    transition: 0.2s;
+    border-bottom: 1px solid #edf2f7;
+}
+.custom-select .select-options div:last-child { border-bottom: none; }
+.custom-select .select-options div:hover {
+    background: #ecfdf5;
+    color: #059669;
+}
+.custom-select.open .select-trigger i { transform: rotate(180deg); } */
+
+/* Style unifié pour tous les selects */
+select.form-control,
+.modal-content select,
+.page-content select {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background-color: #f8fafc;
+    font-size: 0.95rem;
+    font-family: inherit;
+    transition: all 0.2s;
+    cursor: pointer;
+    appearance: none;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%23555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>');
+    background-repeat: no-repeat;
+    background-position: right 15px center;
+    background-size: 16px;
+}
+select.form-control:focus,
+.modal-content select:focus {
+    border-color: #10b981;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+}
+select.form-control:hover,
+.modal-content select:hover {
+    border-color: #10b981;
+}
+
+/* ========== FOOTER ========== */
+footer {
+    margin-top: 30px;
+    padding: 20px;
+    border-top: 1px solid #e2e8f0;
+    text-align: center;
+    background: white;
+    border-radius: 15px;
+    font-size: 14px;
+    color: #4a5568;
+}
+
+
+body {
+    min-width: 1024px;   /* Largeur minimale de la page */
+    overflow-x: auto;    /* Barre de défilement horizontale si nécessaire */
+}
