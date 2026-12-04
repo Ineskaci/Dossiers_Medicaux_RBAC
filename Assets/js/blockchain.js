@@ -54,6 +54,19 @@ const BCApp = (() => {
     }
   }
 
+  async function reconnect() {
+    if (!window.ethereum) return null;
+    const accounts = await window.ethereum.request({ method: "eth_accounts" });
+    if (!accounts || accounts.length === 0) return null;
+    const p = new ethers.BrowserProvider(window.ethereum);
+    const net = await p.getNetwork();
+    if (Number(net.chainId) !== Number(BC.chainId)) return null;
+    provider = p;
+    signer = await provider.getSigner();
+    account = await signer.getAddress();
+    return account;
+  }
+
   async function connect() {
     if (!window.ethereum) throw new Error("MetaMask n'est pas installé dans ce navigateur.");
     await window.ethereum.request({ method: "eth_requestAccounts" });
@@ -92,5 +105,5 @@ const BCApp = (() => {
     return { hash: tx.hash, block: receipt.blockNumber };
   }
 
-  return { connect, roleOf, assignRole, revokeRole, explainError, ROLE_LABELS, get account() { return account; } };
+  return { connect, reconnect, roleOf, assignRole, revokeRole, explainError, ROLE_LABELS, get account() { return account; } };
 })();

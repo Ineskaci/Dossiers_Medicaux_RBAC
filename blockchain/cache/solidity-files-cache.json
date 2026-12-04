@@ -1,45 +1,9 @@
 {
   "_format": "hh-sol-cache-2",
   "files": {
-    "C:\\Users\\windows\\Downloads\\Dossiers_Medicaux_RBAC\\Dossiers_Medicaux_RBAC\\blockchain\\contracts\\RBACMedical.sol": {
-      "lastModificationDate": 1796387744591,
-      "contentHash": "d7a6a5dc4a5e486954d4a8e3d6420230",
-      "sourceName": "contracts/RBACMedical.sol",
-      "solcConfig": {
-        "version": "0.8.24",
-        "settings": {
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "evmVersion": "paris",
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [],
-      "versionPragmas": [
-        "^0.8.20"
-      ],
-      "artifacts": [
-        "RBACMedical"
-      ]
-    },
-    "C:\\wamp64\\www\\Dossiers_Medicaux_RBAC\\blockchain\\contracts\\RBACMedical.sol": {
-      "lastModificationDate": 1796388643913,
-      "contentHash": "d7a6a5dc4a5e486954d4a8e3d6420230",
+    "C:\\Users\\Lenovo\\OneDrive\\Bureau\\5 ème année\\SecLog\\Dossiers_Medicaux_RBAC\\blockchain\\contracts\\RBACMedical.sol": {
+      "lastModificationDate": 1796412044152,
+      "contentHash": "fdbaa345af64469b4b51c7c44accec46",
       "sourceName": "contracts/RBACMedical.sol",
       "solcConfig": {
         "version": "0.8.24",

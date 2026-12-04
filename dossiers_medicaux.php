@@ -2,6 +2,7 @@
 session_start();
 require_once 'config/database.php';
 require_once 'includes/blockchain.php';
+require_once 'includes/csrf.php';
 
 if (!isset($_SESSION['id_utilisateur'])) {
     header("Location: login.php");
@@ -11,22 +12,26 @@ $idUser = (int) $_SESSION['id_utilisateur'];
 
 // ─────────────── Ajout d'un dossier : autorisé SEULEMENT si le contrat dit oui ───────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'ajouter') {
-    $auth = bc_authorize($conn, $idUser, BC_PERM_AJOUTER, 'Ajouter un dossier médical');
-    if (!$auth['ok']) {
-        $_SESSION['bc_error'] = $auth['message'];
+    if (!csrf_verify()) {
+        $_SESSION['bc_error'] = "Jeton CSRF invalide. Veuillez recharger la page.";
     } else {
-        $nom = trim($_POST['patient_nom'] ?? '');
-        $prenom = trim($_POST['patient_prenom'] ?? '');
-        $naissance = $_POST['date_naissance'] ?? '';
-        $diagnostic = trim($_POST['diagnostic'] ?? '');
-        if ($nom === '' || $prenom === '' || $diagnostic === '') {
-            $_SESSION['bc_error'] = "Nom, prénom et diagnostic sont obligatoires.";
-        } elseif ($naissance !== '' && $naissance > date('Y-m-d')) {
-            $_SESSION['bc_error'] = "La date de naissance ne peut pas être dans le futur.";
+        $auth = bc_authorize($conn, $idUser, BC_PERM_AJOUTER, 'Ajouter un dossier médical');
+        if (!$auth['ok']) {
+            $_SESSION['bc_error'] = $auth['message'];
         } else {
-            $stmt = $conn->prepare("INSERT INTO dossiers_medicaux (patient_nom, patient_prenom, date_naissance, diagnostic, traitement, notes, id_utilisateur, wallet_auteur) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$nom, $prenom, $naissance ?: null, $diagnostic, trim($_POST['traitement'] ?? ''), trim($_POST['notes'] ?? ''), $idUser, $auth['wallet']]);
-            $_SESSION['bc_success'] = "Dossier médical ajouté (autorisé par le contrat : " . BC_ROLES[$auth['role']] . ").";
+            $nom = trim($_POST['patient_nom'] ?? '');
+            $prenom = trim($_POST['patient_prenom'] ?? '');
+            $naissance = $_POST['date_naissance'] ?? '';
+            $diagnostic = trim($_POST['diagnostic'] ?? '');
+            if ($nom === '' || $prenom === '' || $diagnostic === '') {
+                $_SESSION['bc_error'] = "Nom, prénom et diagnostic sont obligatoires.";
+            } elseif ($naissance !== '' && $naissance > date('Y-m-d')) {
+                $_SESSION['bc_error'] = "La date de naissance ne peut pas être dans le futur.";
+            } else {
+                $stmt = $conn->prepare("INSERT INTO dossiers_medicaux (patient_nom, patient_prenom, date_naissance, diagnostic, traitement, notes, id_utilisateur, wallet_auteur) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                $stmt->execute([$nom, $prenom, $naissance ?: null, $diagnostic, trim($_POST['traitement'] ?? ''), trim($_POST['notes'] ?? ''), $idUser, $auth['wallet']]);
+                $_SESSION['bc_success'] = "Dossier médical ajouté (autorisé par le contrat : " . BC_ROLES[$auth['role']] . ").";
+            }
         }
     }
     header("Location: dossiers_medicaux.php");
@@ -136,6 +141,7 @@ $badgeClass = [0 => 'aucun', 1 => 'admin', 2 => 'medecin', 3 => 'secretaire'][$r
                 <h3><i class="fa-solid fa-file-circle-plus"></i> Ajouter un dossier</h3>
                 <p class="muted" style="margin-bottom:12px;font-size:.85rem">Le formulaire est toujours visible : c'est le contrat intelligent qui autorise ou refuse l'opération.</p>
                 <form method="POST" class="form-grid">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="action" value="ajouter">
                     <div><label>Nom du patient</label><input type="text" name="patient_nom" required maxlength="100"></div>
                     <div><label>Prénom du patient</label><input type="text" name="patient_prenom" required maxlength="100"></div>

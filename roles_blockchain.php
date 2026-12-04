@@ -2,6 +2,7 @@
 session_start();
 require_once 'config/database.php';
 require_once 'includes/blockchain.php';
+require_once 'includes/csrf.php';
 
 if (!isset($_SESSION['id_utilisateur'])) {
     header("Location: login.php");
@@ -14,17 +15,21 @@ $auth = bc_authorize($conn, $idUser, BC_PERM_GERER_ROLES, 'Accéder à la gestio
 
 $flash = null; $flashType = 'success';
 if ($auth['ok'] && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creer_utilisateur') {
-    $nom = trim($_POST['nom'] ?? ''); $prenom = trim($_POST['prenom'] ?? '');
-    $email = trim($_POST['email'] ?? ''); $pwd = $_POST['password'] ?? '';
-    if ($nom === '' || $prenom === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pwd) < 6) {
-        $flash = "Nom, prénom, email valide et mot de passe (6 caractères min.) obligatoires."; $flashType = 'error';
+    if (!csrf_verify()) {
+        $flash = "Jeton CSRF invalide. Veuillez recharger la page."; $flashType = 'error';
     } else {
-        try {
-            $conn->prepare("INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe) VALUES (?, ?, ?, ?)")
-                 ->execute([$nom, $prenom, $email, password_hash($pwd, PASSWORD_DEFAULT)]);
-            $flash = "Utilisateur créé. Attribuez-lui maintenant un rôle on-chain.";
-        } catch (PDOException $e) {
-            $flash = $e->getCode() == 23000 ? "Cet email est déjà utilisé." : "Erreur base de données."; $flashType = 'error';
+        $nom = trim($_POST['nom'] ?? ''); $prenom = trim($_POST['prenom'] ?? '');
+        $email = trim($_POST['email'] ?? ''); $pwd = $_POST['password'] ?? '';
+        if ($nom === '' || $prenom === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pwd) < 6) {
+            $flash = "Nom, prénom, email valide et mot de passe (6 caractères min.) obligatoires."; $flashType = 'error';
+        } else {
+            try {
+                $conn->prepare("INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe) VALUES (?, ?, ?, ?)")
+                     ->execute([$nom, $prenom, $email, password_hash($pwd, PASSWORD_DEFAULT)]);
+                $flash = "Utilisateur créé. Attribuez-lui maintenant un rôle on-chain.";
+            } catch (PDOException $e) {
+                $flash = $e->getCode() == 23000 ? "Cet email est déjà utilisé." : "Erreur base de données."; $flashType = 'error';
+            }
         }
     }
 }
@@ -75,6 +80,7 @@ $badge = [0 => 'aucun', 1 => 'admin', 2 => 'medecin', 3 => 'secretaire'];
         <div class="card">
             <h3><i class="fa-solid fa-user-plus"></i> Créer un compte utilisateur</h3>
             <form method="POST" class="form-grid" style="grid-template-columns: repeat(4, 1fr) auto; align-items:end">
+                <?= csrf_field() ?>
                 <input type="hidden" name="action" value="creer_utilisateur">
                 <div><label>Nom</label><input name="nom" required></div>
                 <div><label>Prénom</label><input name="prenom" required></div>
@@ -135,16 +141,28 @@ $badge = [0 => 'aucun', 1 => 'admin', 2 => 'medecin', 3 => 'secretaire'];
 <script src="Assets/js/blockchain.js"></script>
 <script>
 let currentUserId = null;
+const CSRF_TOKEN = <?= json_encode(csrf_token()) ?>;
 const status = (cls, html) => document.getElementById('txStatus').innerHTML = `<div class="alert alert-${cls}">${html}</div>`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function renderWalletInfo(acc) {
+  const r = await BCApp.roleOf(acc);
+  document.getElementById('walletInfo').innerHTML =
+    `Connecté : <span class="mono">${esc(acc)}</span> — rôle : <span class="badge badge-${r==1?'admin':r==2?'medecin':r==3?'secretaire':'aucun'}">${BCApp.ROLE_LABELS[r]}</span>`
+    + (r !== 1 ? ' <span style="color:#c62828">⚠ ce compte n\'est pas administrateur : le contrat rejettera les transactions.</span>' : '');
+}
+
+(async () => {
+  try {
+    const acc = await BCApp.reconnect();
+    if (acc) await renderWalletInfo(acc);
+  } catch (_) {}
+})();
 
 document.getElementById('btnConnect').onclick = async () => {
   try {
     const acc = await BCApp.connect();
-    const r = await BCApp.roleOf(acc);
-    document.getElementById('walletInfo').innerHTML =
-      `Connecté : <span class="mono">${esc(acc)}</span> — rôle : <span class="badge badge-${r==1?'admin':r==2?'medecin':r==3?'secretaire':'aucun'}">${BCApp.ROLE_LABELS[r]}</span>`
-      + (r !== 1 ? ' <span style="color:#c62828">⚠ ce compte n\'est pas administrateur : le contrat rejettera les transactions.</span>' : '');
+    await renderWalletInfo(acc);
   } catch (e) { status('error', esc(BCApp.explainError(e))); }
 };
 
@@ -166,8 +184,10 @@ document.getElementById('btnAssign').onclick = async () => {
     const res = await BCApp.assignRole(wallet, role);
     status('info', `Transaction minée (bloc ${res.block}). Liaison du wallet au compte…`);
     const fd = new FormData();
+    fd.append('action', 'link');
     fd.append('id_utilisateur', currentUserId);
     fd.append('wallet', wallet);
+    fd.append('csrf_token', CSRF_TOKEN);
     const r = await fetch('api/blockchain_link_wallet.php', { method: 'POST', body: fd });
     const j = await r.json();
     if (!j.success) throw new Error(j.message);
@@ -181,6 +201,14 @@ async function revoke(wallet) {
   try {
     status('info', 'Confirmez la transaction dans MetaMask…');
     const res = await BCApp.revokeRole(wallet);
+    status('info', `Transaction minée (bloc ${res.block}). Déliaison du wallet…`);
+    const fd = new FormData();
+    fd.append('action', 'unlink');
+    fd.append('wallet', wallet);
+    fd.append('csrf_token', CSRF_TOKEN);
+    const r = await fetch('api/blockchain_link_wallet.php', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (!j.success) throw new Error(j.message);
     status('success', `Rôle révoqué on-chain. Tx : <span class="mono">${esc(res.hash)}</span>`);
     setTimeout(() => location.reload(), 1500);
   } catch (e) { status('error', esc(BCApp.explainError(e))); }
