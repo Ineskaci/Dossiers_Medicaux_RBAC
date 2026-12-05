@@ -1,5 +1,7 @@
 # Mini-projet 02 – Application web de gestion des dossiers médicaux avec RBAC basé sur la blockchain
 
+**Réalisé par :** Rabah DJOUAD, Nesrine KHAINE, Inas KACI
+
 Les **rôles, autorisations et la traçabilité** sont gérés par un contrat intelligent Solidity (blockchain locale).
 Les **dossiers médicaux (fictifs)** sont stockés dans MySQL.
 
